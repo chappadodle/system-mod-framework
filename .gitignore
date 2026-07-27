@@ -32,6 +32,11 @@ bin/
 
 run/
 
+# claude code (worktrees, local session/SDD workspace state)
+
+.claude/
+.superpowers/
+
 # java
 
 hs_err_*.log
