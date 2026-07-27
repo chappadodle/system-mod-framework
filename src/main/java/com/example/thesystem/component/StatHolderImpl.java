@@ -1,0 +1,169 @@
+package com.example.thesystem.component;
+
+import com.example.thesystem.stat.DerivedStatDefinition;
+import com.example.thesystem.stat.DerivedStatFormula;
+import com.example.thesystem.stat.DerivedStatRegistry;
+import com.example.thesystem.stat.PrimaryStat;
+import dev.onyxstudios.cca.api.v3.component.sync.AutoSyncedComponent;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.LivingEntity;
+
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Default {@link StatHolder} implementation. Derived stats are recomputed and cached inline
+ * inside the setters that can affect them (primary stats, level) rather than on a per-tick loop —
+ * this is a deliberate perf choice, not an oversight (a per-tick recompute+sync would be wasteful
+ * and would also break the luck-bypass roll-caching requirement's spirit of "state changes only
+ * when something real happens"). {@link AutoSyncedComponent}'s default sync implementation
+ * round-trips the same {@link #writeToNbt}/{@link #readFromNbt} used for persistence, which is
+ * plenty for this component's small, infrequently-changing data.
+ */
+public class StatHolderImpl implements StatHolder, AutoSyncedComponent {
+	private final LivingEntity entity;
+
+	private final EnumMap<PrimaryStat, Double> primaryStats = new EnumMap<>(PrimaryStat.class);
+	private final Map<String, Double> derivedCache = new HashMap<>();
+
+	private int level = 1;
+	private int xp = 0;
+	private int unspentPoints = 0;
+	private boolean hasChosenClass = false;
+
+	public StatHolderImpl(LivingEntity entity) {
+		this.entity = entity;
+		for (PrimaryStat stat : PrimaryStat.values()) {
+			primaryStats.put(stat, 0.0);
+		}
+	}
+
+	@Override
+	public double getStat(PrimaryStat stat) {
+		return primaryStats.get(stat);
+	}
+
+	@Override
+	public void setStat(PrimaryStat stat, double value) {
+		primaryStats.put(stat, value);
+		recomputeDerivedStats();
+		sync();
+	}
+
+	@Override
+	public int getLevel() {
+		return level;
+	}
+
+	@Override
+	public void setLevel(int level) {
+		this.level = level;
+		recomputeDerivedStats();
+		sync();
+	}
+
+	@Override
+	public int getXp() {
+		return xp;
+	}
+
+	@Override
+	public void setXp(int xp) {
+		this.xp = xp;
+		sync();
+	}
+
+	@Override
+	public int getUnspentPoints() {
+		return unspentPoints;
+	}
+
+	@Override
+	public void setUnspentPoints(int points) {
+		this.unspentPoints = points;
+		sync();
+	}
+
+	@Override
+	public double getDerivedStat(String id) {
+		return derivedCache.getOrDefault(id, 0.0);
+	}
+
+	@Override
+	public boolean hasChosenClass() {
+		return hasChosenClass;
+	}
+
+	@Override
+	public void setHasChosenClass(boolean hasChosenClass) {
+		this.hasChosenClass = hasChosenClass;
+		sync();
+	}
+
+	private void recomputeDerivedStats() {
+		for (DerivedStatDefinition definition : DerivedStatRegistry.all()) {
+			double value = DerivedStatFormula.evaluate(primaryStats, definition);
+			derivedCache.put(definition.id(), value);
+		}
+	}
+
+	private void sync() {
+		ModComponents.STATS.sync(entity);
+	}
+
+	@Override
+	public void readFromNbt(CompoundTag tag) {
+		CompoundTag primaryTag = tag.getCompound("primary_stats");
+		for (PrimaryStat stat : PrimaryStat.values()) {
+			if (primaryTag.contains(stat.key())) {
+				primaryStats.put(stat, primaryTag.getDouble(stat.key()));
+			}
+		}
+
+		level = tag.getInt("level");
+		if (level < 1) {
+			level = 1;
+		}
+		xp = tag.getInt("xp");
+		unspentPoints = tag.getInt("unspent_points");
+		hasChosenClass = tag.getBoolean("has_chosen_class");
+
+		// Read the server-computed cache directly (needed on the client, where
+		// DerivedStatRegistry is never populated — recomputeDerivedStats() below is then a
+		// harmless no-op there and this read-in data survives). On the server this gets
+		// immediately overwritten with freshly computed values from the current registry state,
+		// so it's never stale there.
+		derivedCache.clear();
+		CompoundTag derivedTag = tag.getCompound("derived_stats");
+		for (String key : derivedTag.getAllKeys()) {
+			derivedCache.put(key, derivedTag.getDouble(key));
+		}
+
+		recomputeDerivedStats();
+	}
+
+	@Override
+	public void writeToNbt(CompoundTag tag) {
+		CompoundTag primaryTag = new CompoundTag();
+		for (PrimaryStat stat : PrimaryStat.values()) {
+			primaryTag.putDouble(stat.key(), primaryStats.get(stat));
+		}
+		tag.put("primary_stats", primaryTag);
+
+		tag.putInt("level", level);
+		tag.putInt("xp", xp);
+		tag.putInt("unspent_points", unspentPoints);
+		tag.putBoolean("has_chosen_class", hasChosenClass);
+
+		// Derived stats are cached, not authoritative state — recomputable from primary stats
+		// plus whatever DerivedStatRegistry currently holds, but synced/persisted anyway so a
+		// client always has an immediately displayable value without waiting on a datapack
+		// reload round-trip.
+		CompoundTag derivedTag = new CompoundTag();
+		for (Map.Entry<String, Double> entry : derivedCache.entrySet()) {
+			derivedTag.putDouble(entry.getKey(), entry.getValue());
+		}
+		tag.put("derived_stats", derivedTag);
+	}
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Outrider",
+  "description": "A quick, fortune-favored scout.",
+  "primary_stats": {
+    "vitality":  { "base": 9,  "variance": 0.15 },
+    "strength":  { "base": 8,  "variance": 0.15 },
+    "dexterity": { "base": 16, "variance": 0.20 },
+    "defense":   { "base": 8,  "variance": 0.15 },
+    "luck":      { "base": 15, "variance": 0.20 }
+  },
+  "spawn_biome": { "biome_tag": "minecraft:is_savanna" }
+}

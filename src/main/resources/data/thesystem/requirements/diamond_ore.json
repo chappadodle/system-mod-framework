@@ -1,0 +1,8 @@
+{
+  "target": { "type": "block", "id": "minecraft:diamond_ore" },
+  "conditions": [
+    { "stat": "level",    "min": 80 },
+    { "stat": "strength", "min": 500 }
+  ],
+  "luck_bypass": { "enabled": true, "luck_threshold": 1000 }
+}

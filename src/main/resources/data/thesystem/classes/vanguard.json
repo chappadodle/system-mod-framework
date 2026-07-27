@@ -1,0 +1,12 @@
+{
+  "name": "Vanguard",
+  "description": "A frontline bruiser, rolled tough and strong.",
+  "primary_stats": {
+    "vitality":  { "base": 14, "variance": 0.20 },
+    "strength":  { "base": 16, "variance": 0.20 },
+    "dexterity": { "base": 8,  "variance": 0.15 },
+    "defense":   { "base": 14, "variance": 0.20 },
+    "luck":      { "base": 8,  "variance": 0.15 }
+  },
+  "spawn_biome": { "biome_tag": "minecraft:is_mountain" }
+}

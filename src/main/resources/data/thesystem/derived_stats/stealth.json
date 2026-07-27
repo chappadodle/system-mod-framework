@@ -1,0 +1,7 @@
+{
+  "inputs": [
+    { "stat": "dexterity", "base_weight": 0.6 },
+    { "stat": "luck",      "base_weight": 0.4 }
+  ],
+  "scale": 100
+}

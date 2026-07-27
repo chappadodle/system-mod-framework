@@ -1,0 +1,15 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "com.example.thesystem.mixin",
+	"compatibilityLevel": "JAVA_17",
+	"mixins": [],
+	"client": [
+		"client.MouseScrollMixin",
+		"client.AttackConfirmMixin",
+		"client.GameRendererAccessor"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
