@@ -98,14 +98,16 @@ Example: the player's reported "Stealth: 46" becomes **Stealth 46 (Below Average
 
 ## 4. Info hover & interaction model
 
-- **On panel open:** release the OS cursor (GLFW `CURSOR_NORMAL`) so a real pointer appears.
-  Camera-look pauses (mouse no longer drives yaw/pitch) for the duration; WASD movement is
-  unaffected.
-- **On panel close:** re-grab the cursor (`CURSOR_DISABLED`) *and* reset `MouseHandler`'s
-  internally tracked x/y to the cursor's current position immediately after regrab, via a small
-  accessor/invoker mixin. This discards the stale delta between "last grabbed position" and
-  "position after free-roaming" — the concrete fix for the camera-snap-on-regrab bug that the
-  original design avoided rather than solved.
+- **On panel open:** call `Minecraft.getInstance().mouseHandler.releaseMouse()` so a real pointer
+  appears. Camera-look pauses (mouse no longer drives yaw/pitch) for the duration; WASD movement
+  is unaffected.
+- **On panel close:** call `Minecraft.getInstance().mouseHandler.grabMouse()`. **Correction from
+  the original design assumption:** decompiling `MouseHandler` (CFR, same technique this repo's
+  `CLAUDE.md` already documents) shows vanilla's own `grabMouse()` already resets `xpos`/`ypos` to
+  screen-center and sets `ignoreFirstMove = true` before re-grabbing — the exact camera-snap fix,
+  already built in. The "known GLFW snap bug" the original HUD design flagged was, like the blur
+  effect, never actually verified. No custom mixin is needed for cursor handling at all — both
+  methods are already public.
 - **Info icons:** each stat row gets a small `[i]` icon to its right. Every frame the panel is
   open, the live cursor position (`Minecraft.mouseHandler`) is checked against each icon's
   screen-space bounding box (simple AABB, no vanilla widget class needed). On a hit, draw a
