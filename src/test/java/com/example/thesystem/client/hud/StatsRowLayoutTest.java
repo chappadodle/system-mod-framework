@@ -72,6 +72,16 @@ class StatsRowLayoutTest {
 	}
 
 	@Test
+	void primaryRowAtMissesAtRightPanelEdge() {
+		int panelY = 100;
+		int primaryCount = 5;
+		double mouseX = StatsRowLayout.PANEL_X + StatsRowLayout.PANEL_WIDTH;
+		double mouseY = StatsRowLayout.primaryRowY(panelY, 0) + 1;
+
+		assertFalse(StatsRowLayout.primaryRowAt(mouseX, mouseY, panelY, primaryCount).isPresent());
+	}
+
+	@Test
 	void isOverInfoIconTrueInsideIconBounds() {
 		int rowY = 200;
 		int iconX = StatsRowLayout.PANEL_X + StatsRowLayout.PANEL_WIDTH - StatsRowLayout.PADDING - StatsRowLayout.INFO_ICON_SIZE;

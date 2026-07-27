@@ -55,7 +55,7 @@ public final class StatsRowLayout {
 
 	/** Index of the primary-stat row the point falls in, or empty if it hits no row. */
 	public static OptionalInt primaryRowAt(double mouseX, double mouseY, int panelY, int primaryStatCount) {
-		if (mouseX < PANEL_X || mouseX > PANEL_X + PANEL_WIDTH) {
+		if (mouseX < PANEL_X || mouseX >= PANEL_X + PANEL_WIDTH) {
 			return OptionalInt.empty();
 		}
 		for (int i = 0; i < primaryStatCount; i++) {
