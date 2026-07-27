@@ -24,6 +24,11 @@
 	"mixins": [
 		"thesystem.mixins.json"
 	],
+	"custom": {
+		"cardinal-components": [
+			"thesystem:stats"
+		]
+	},
 	"depends": {
 		"fabricloader": ">=0.19.3",
 		"minecraft": "~1.20.1",

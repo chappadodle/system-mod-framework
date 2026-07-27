@@ -32,6 +32,10 @@ bin/
 
 run/
 
+# claude code (worktrees, local session state)
+
+.claude/
+
 # java
 
 hs_err_*.log
