@@ -32,9 +32,10 @@ bin/
 
 run/
 
-# claude code (worktrees, local session state)
+# claude code (worktrees, local session/SDD workspace state)
 
 .claude/
+.superpowers/
 
 # java
 
