@@ -3,7 +3,6 @@ package com.example.thesystem.client.hud;
 import com.example.thesystem.component.ModComponents;
 import com.example.thesystem.component.StatHolder;
 import com.example.thesystem.stat.DerivedStatDefinition;
-import com.example.thesystem.stat.DerivedStatRegistry;
 import com.example.thesystem.stat.PrimaryStat;
 import com.example.thesystem.stat.StatTier;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -30,7 +29,6 @@ public final class StatsHudOverlay {
 	private static final int BAR_WIDTH = 60;
 	private static final int BAR_OFFSET_X = 90;
 	private static final double PRIMARY_REFERENCE_MAX = 500.0;
-	private static final String STEALTH_ID = "thesystem:stealth";
 	/**
 	 * Tooltip wrap width in GUI-scaled pixels. Descriptions run up to ~155 characters, which as a
 	 * single unwrapped line is several times the width of the panel itself and runs off-screen.
@@ -64,15 +62,11 @@ public final class StatsHudOverlay {
 		double mouseY = client.mouseHandler.ypos() * screenHeight / client.getWindow().getScreenHeight();
 
 		PrimaryStat[] primaryRows = PrimaryStat.values();
-		DerivedStatDefinition stealthDef = DerivedStatRegistry.all().stream()
-				.filter(def -> def.id().equals(STEALTH_ID))
-				.findFirst()
-				.orElse(null);
-		int derivedCount = stealthDef != null ? 1 : 0;
+		DerivedStatDefinition stealthDef = StatsPanelGeometry.stealthDefinition().orElse(null);
 
-		int panelHeight = StatsRowLayout.panelHeight(primaryRows.length, derivedCount);
+		int panelHeight = StatsPanelGeometry.panelHeight();
 		int panelX = StatsRowLayout.PANEL_X;
-		int panelY = StatsRowLayout.panelY(screenHeight, panelHeight);
+		int panelY = StatsPanelGeometry.panelY(screenHeight);
 		int textX = panelX + StatsRowLayout.PADDING;
 
 		graphics.fill(panelX, panelY, panelX + StatsRowLayout.PANEL_WIDTH, panelY + panelHeight, PANEL_BG_COLOR);
@@ -99,7 +93,7 @@ public final class StatsHudOverlay {
 		if (stealthDef != null) {
 			graphics.drawString(client.font, "Derived Stats", textX, StatsRowLayout.derivedSectionLabelY(panelY, primaryRows.length), SECTION_LABEL_COLOR);
 			int derivedRowY = StatsRowLayout.derivedRowY(panelY, primaryRows.length, 0);
-			double stealthValue = stats.getDerivedStat(STEALTH_ID);
+			double stealthValue = stats.getDerivedStat(StatsPanelGeometry.STEALTH_ID);
 			drawStatRow(graphics, client, textX, derivedRowY, "Stealth", stealthValue, stealthDef.scale(), false);
 			if (StatsRowLayout.isOverInfoIcon(mouseX, mouseY, derivedRowY)) {
 				hoveredDescription = stealthDef.description();
