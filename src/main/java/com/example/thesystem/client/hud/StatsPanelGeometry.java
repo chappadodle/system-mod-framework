@@ -8,9 +8,9 @@ import java.util.Optional;
 
 /**
  * The one place that answers "how tall is the panel right now, and where does it start?" for the
- * live client. Both {@link StatsHudOverlay} (which draws the rows) and {@code MousePressMixin}
- * (which hit-tests clicks against them) need the exact same answer — if they ever disagreed, clicks
- * would land on the wrong row.
+ * live client. Both {@link StatsHudOverlay} (which draws the rows) and
+ * {@link com.example.thesystem.mixin.client.MousePressMixin} (which hit-tests clicks against them)
+ * need the exact same answer — if they ever disagreed, clicks would land on the wrong row.
  *
  * <p>The answer isn't static because the panel's height depends on how many derived-stat rows are
  * actually loaded, so it can't live in {@link StatsRowLayout}: that class is deliberately kept as
