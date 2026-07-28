@@ -3,5 +3,6 @@
     { "stat": "dexterity", "base_weight": 0.6 },
     { "stat": "luck",      "base_weight": 0.4 }
   ],
-  "scale": 100
+  "scale": 100,
+  "description": "How well you avoid detection. Combines Dexterity and Luck as a live proportional share, so whichever one is disproportionately higher dominates the result."
 }

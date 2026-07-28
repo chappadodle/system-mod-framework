@@ -1,6 +1,5 @@
 package com.example.thesystem.client;
 
-import com.example.thesystem.client.hud.BlurEffect;
 import com.example.thesystem.client.hud.StatsPanelState;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -12,6 +11,9 @@ import net.minecraft.client.KeyMapping;
  * separately by {@link com.example.thesystem.mixin.client.MouseScrollMixin} (no public Fabric API
  * scroll event exists); these are ordinary {@code KeyMapping}s polled once per client tick, the
  * standard Minecraft idiom (a {@code KeyMapping} isn't itself event-driven).
+ *
+ * <p>The same tick callback also drives {@link StatsPanelState#reconcileCursor()}, which repairs the
+ * cursor state if vanilla grabbed it while the panel was open.
  */
 public final class ModKeyBindings {
 	public static KeyMapping togglePanel;
@@ -39,7 +41,11 @@ public final class ModKeyBindings {
 			while (navDown.consumeClick()) {
 				StatsPanelState.moveSelection(1);
 			}
-			BlurEffect.update();
+
+			// The panel isn't a Screen, so vanilla has no idea it's open and several paths grab the
+			// cursor regardless — closing any Screen does, via Minecraft.setScreen(null). Re-assert
+			// the released cursor every tick so the panel can't be left un-interactable.
+			StatsPanelState.reconcileCursor();
 		});
 	}
 }

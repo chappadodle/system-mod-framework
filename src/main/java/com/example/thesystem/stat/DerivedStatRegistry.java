@@ -68,7 +68,8 @@ public final class DerivedStatRegistry extends SimpleJsonResourceReloadListener 
 			inputs.add(new StatInput(stat, baseWeight));
 		}
 		double scale = json.has("scale") ? json.get("scale").getAsDouble() : 1.0;
-		return new DerivedStatDefinition(id, inputs, scale);
+		String description = json.has("description") ? json.get("description").getAsString() : "No description available.";
+		return new DerivedStatDefinition(id, inputs, scale, description);
 	}
 
 	@Override

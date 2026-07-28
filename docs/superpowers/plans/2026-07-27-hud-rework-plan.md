@@ -268,11 +268,13 @@ class StatsRowLayoutTest {
 		int primaryCount = 5;
 		int lastPrimaryRowBottom = StatsRowLayout.primaryRowY(panelY, primaryCount - 1) + StatsRowLayout.ROW_HEIGHT;
 		int derivedLabelY = StatsRowLayout.derivedSectionLabelY(panelY, primaryCount);
-		if (derivedLabelY > lastPrimaryRowBottom) {
-			double mouseX = StatsRowLayout.PANEL_X + 5;
-			double mouseY = lastPrimaryRowBottom + 1;
-			assertFalse(StatsRowLayout.primaryRowAt(mouseX, mouseY, panelY, primaryCount).isPresent());
-		}
+		// SECTION_GAP > 0 guarantees a real gap here; assert that precondition directly so this
+		// test can't silently pass without exercising primaryRowAt if the constants ever change.
+		assertTrue(derivedLabelY > lastPrimaryRowBottom, "expected a non-zero gap between sections");
+
+		double mouseX = StatsRowLayout.PANEL_X + 5;
+		double mouseY = lastPrimaryRowBottom + 1;
+		assertFalse(StatsRowLayout.primaryRowAt(mouseX, mouseY, panelY, primaryCount).isPresent());
 	}
 
 	@Test
