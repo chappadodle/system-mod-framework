@@ -7,5 +7,5 @@ import java.util.List;
  * effective weight is its own live proportional share of the total, not a static fraction.
  * See {@link DerivedStatFormula} for the evaluation itself.
  */
-public record DerivedStatDefinition(String id, List<StatInput> inputs, double scale) {
+public record DerivedStatDefinition(String id, List<StatInput> inputs, double scale, String description) {
 }

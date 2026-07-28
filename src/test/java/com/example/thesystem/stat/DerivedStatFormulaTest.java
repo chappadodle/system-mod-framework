@@ -22,7 +22,7 @@ class DerivedStatFormulaTest {
 		DerivedStatDefinition stealth = new DerivedStatDefinition("stealth", List.of(
 				new StatInput(PrimaryStat.DEXTERITY, 0.6),
 				new StatInput(PrimaryStat.LUCK, 0.4)
-		), 100.0);
+		), 100.0, "test description");
 
 		double dexShare = 10.0 / 1010.0;
 		double luckShare = 1000.0 / 1010.0;
@@ -46,7 +46,7 @@ class DerivedStatFormulaTest {
 		DerivedStatDefinition def = new DerivedStatDefinition("test", List.of(
 				new StatInput(PrimaryStat.DEXTERITY, 0.6),
 				new StatInput(PrimaryStat.LUCK, 0.4)
-		), 100.0);
+		), 100.0, "test description");
 
 		// Equal shares (0.5/0.5), so the result reduces to (0.6*0.5 + 0.4*0.5) * 100 = 50.
 		assertEquals(50.0, DerivedStatFormula.evaluate(values, def), 1e-9);
@@ -61,7 +61,7 @@ class DerivedStatFormulaTest {
 		DerivedStatDefinition def = new DerivedStatDefinition("test", List.of(
 				new StatInput(PrimaryStat.DEXTERITY, 0.6),
 				new StatInput(PrimaryStat.LUCK, 0.4)
-		), 100.0);
+		), 100.0, "test description");
 
 		assertEquals(0.0, DerivedStatFormula.evaluate(values, def));
 	}
@@ -75,7 +75,7 @@ class DerivedStatFormulaTest {
 		DerivedStatDefinition def = new DerivedStatDefinition("test", List.of(
 				new StatInput(PrimaryStat.DEXTERITY, 0.6),
 				new StatInput(PrimaryStat.LUCK, 0.4)
-		), 100.0);
+		), 100.0, "test description");
 
 		assertEquals(40.0, DerivedStatFormula.evaluate(values, def), 1e-9);
 	}
