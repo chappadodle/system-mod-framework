@@ -1,6 +1,5 @@
 package com.example.thesystem.client;
 
-import com.example.thesystem.client.hud.BlurEffect;
 import com.example.thesystem.client.hud.StatsPanelState;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -39,7 +38,6 @@ public final class ModKeyBindings {
 			while (navDown.consumeClick()) {
 				StatsPanelState.moveSelection(1);
 			}
-			BlurEffect.update();
 		});
 	}
 }

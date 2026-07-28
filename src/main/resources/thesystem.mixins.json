@@ -6,8 +6,7 @@
 	"mixins": [],
 	"client": [
 		"client.MouseScrollMixin",
-		"client.AttackConfirmMixin",
-		"client.GameRendererAccessor"
+		"client.AttackConfirmMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
