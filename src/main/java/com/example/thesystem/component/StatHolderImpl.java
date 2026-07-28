@@ -1,5 +1,6 @@
 package com.example.thesystem.component;
 
+import com.example.thesystem.stat.AttributeEffectFormula;
 import com.example.thesystem.stat.DerivedStatDefinition;
 import com.example.thesystem.stat.DerivedStatFormula;
 import com.example.thesystem.stat.DerivedStatRegistry;
@@ -7,10 +8,16 @@ import com.example.thesystem.stat.PrimaryStat;
 import dev.onyxstudios.cca.api.v3.component.sync.AutoSyncedComponent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
+import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Default {@link StatHolder} implementation. Derived stats are recomputed and cached inline
@@ -22,6 +29,18 @@ import java.util.Map;
  * plenty for this component's small, infrequently-changing data.
  */
 public class StatHolderImpl implements StatHolder, AutoSyncedComponent {
+	/**
+	 * Primary stats that map onto a real vanilla combat attribute. LUCK is deliberately absent —
+	 * {@link AttributeEffectFormula#bonusFor} throws for it — so iterating this map's entries is
+	 * always a safe way to call that method.
+	 */
+	private static final Map<PrimaryStat, Attribute> ATTRIBUTE_STATS = Map.of(
+			PrimaryStat.VITALITY, Attributes.MAX_HEALTH,
+			PrimaryStat.STRENGTH, Attributes.ATTACK_DAMAGE,
+			PrimaryStat.DEFENSE, Attributes.ARMOR,
+			PrimaryStat.DEXTERITY, Attributes.ATTACK_SPEED
+	);
+
 	private final LivingEntity entity;
 
 	private final EnumMap<PrimaryStat, Double> primaryStats = new EnumMap<>(PrimaryStat.class);
@@ -48,6 +67,7 @@ public class StatHolderImpl implements StatHolder, AutoSyncedComponent {
 	public void setStat(PrimaryStat stat, double value) {
 		primaryStats.put(stat, value);
 		recomputeDerivedStats();
+		applyAttributeEffects();
 		sync();
 	}
 
@@ -108,6 +128,37 @@ public class StatHolderImpl implements StatHolder, AutoSyncedComponent {
 		}
 	}
 
+	/**
+	 * Applies each combat-mapped primary stat's bonus as a permanent {@link AttributeModifier} on
+	 * the entity's real vanilla attribute, replacing any previous modifier from this mod so
+	 * re-applying after a stat change doesn't stack. Client-side is skipped since the client never
+	 * has authoritative primary stats to compute a bonus from until they're synced down anyway, and
+	 * attribute modifiers are entity server state.
+	 *
+	 * <p>Not every {@link LivingEntity} subclass registers every attribute in
+	 * {@link #ATTRIBUTE_STATS} (vanilla {@code Zombie}, for example, has no
+	 * {@code Attributes.ATTACK_SPEED}), so {@link LivingEntity#getAttribute} is null-checked per
+	 * attribute and skipped gracefully rather than assumed present.
+	 */
+	private void applyAttributeEffects() {
+		if (entity.level().isClientSide()) {
+			return;
+		}
+		for (Map.Entry<PrimaryStat, Attribute> mapping : ATTRIBUTE_STATS.entrySet()) {
+			AttributeInstance instance = entity.getAttribute(mapping.getValue());
+			if (instance == null) {
+				continue;
+			}
+			PrimaryStat stat = mapping.getKey();
+			UUID modifierId = UUID.nameUUIDFromBytes(("thesystem:" + stat.key()).getBytes(StandardCharsets.UTF_8));
+			if (instance.getModifier(modifierId) != null) {
+				instance.removeModifier(modifierId);
+			}
+			double bonus = AttributeEffectFormula.bonusFor(stat, primaryStats.get(stat));
+			instance.addPermanentModifier(new AttributeModifier(modifierId, "thesystem:" + stat.key() + "_bonus", bonus, AttributeModifier.Operation.ADDITION));
+		}
+	}
+
 	private void sync() {
 		ModComponents.STATS.sync(entity);
 	}
@@ -141,6 +192,7 @@ public class StatHolderImpl implements StatHolder, AutoSyncedComponent {
 		}
 
 		recomputeDerivedStats();
+		applyAttributeEffects();
 	}
 
 	@Override
