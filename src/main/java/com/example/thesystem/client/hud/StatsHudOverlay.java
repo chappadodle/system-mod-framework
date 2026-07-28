@@ -11,6 +11,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+
+import java.util.List;
 
 /**
  * The non-modal stats panel. Only ever rendered via {@code HudRenderCallback} while
@@ -28,6 +31,11 @@ public final class StatsHudOverlay {
 	private static final int BAR_OFFSET_X = 90;
 	private static final double PRIMARY_REFERENCE_MAX = 500.0;
 	private static final String STEALTH_ID = "thesystem:stealth";
+	/**
+	 * Tooltip wrap width in GUI-scaled pixels. Descriptions run up to ~155 characters, which as a
+	 * single unwrapped line is several times the width of the panel itself and runs off-screen.
+	 */
+	private static final int TOOLTIP_WRAP_WIDTH = 190;
 
 	private StatsHudOverlay() {
 	}
@@ -99,7 +107,11 @@ public final class StatsHudOverlay {
 		}
 
 		if (hoveredDescription != null) {
-			graphics.renderTooltip(client.font, Component.literal(hoveredDescription), (int) mouseX, (int) mouseY);
+			// Font#split is vanilla's own word-wrapper (List<FormattedCharSequence>); the
+			// single-Component renderTooltip overload used previously drew one unwrapped line.
+			List<FormattedCharSequence> wrapped =
+					client.font.split(Component.literal(hoveredDescription), TOOLTIP_WRAP_WIDTH);
+			graphics.renderTooltip(client.font, wrapped, (int) mouseX, (int) mouseY);
 		}
 	}
 
