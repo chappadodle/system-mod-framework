@@ -24,7 +24,7 @@ public enum PrimaryStat {
 	public String description() {
 		return switch (this) {
 			case VITALITY -> "Increases max health.";
-			case STRENGTH -> "Increases melee damage and heavy-tool effectiveness. Gates some high-tier resources at high values.";
+			case STRENGTH -> "Increases melee damage and heavy-tool effectiveness. Some high-tier resources stay locked until your Strength is high enough to unlock them.";
 			case DEXTERITY -> "Increases attack speed and contributes to Stealth.";
 			case DEFENSE -> "Reduces incoming damage.";
 			case LUCK -> "Improves loot rolls, contributes to Stealth, and can bypass some gated requirements at very high values.";
