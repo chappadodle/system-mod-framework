@@ -61,12 +61,25 @@ the scaffold/toolchain conventions this repo follows.
   regrab-position reset internally — confirmed by decompiling the mapped jar — so the GLFW
   camera-snap-on-regrab bug that motivated avoiding a released cursor in the original design
   turned out not to apply here; no custom mixin was needed for the release/grab transition itself.
-  Left-click is repurposed as "confirm" via a mixin on `Minecraft#startAttack` (not
-  `AttackBlockCallback`/`AttackEntityCallback`, which don't fire when the crosshair targets
-  neither block nor entity — exactly the case while looking at the panel/sky): while the panel is
-  open, a left-click spends a point into whichever primary-stat row the free cursor is currently
-  over. Scroll capture needed its own mixin too (`MouseHandler#onScroll`) since Fabric API exposes
-  no public scroll event.
+  Left-click is repurposed as "confirm", split across two mixins for reasons that are easy to get
+  wrong: the **hit-test and `spend_point` send happen in `MouseHandler#onPress`**
+  (`MousePressMixin`), not in `Minecraft#startAttack`, because `onPress` only *queues* a click via
+  `KeyMapping.click(...)` which `handleKeybinds` drains on the *next* tick — and before that,
+  `onPress`'s own `if (screen == null && !mouseGrabbed && press) grabMouse()` branch has already
+  reset the tracked cursor position to the window centre. That branch is `@Redirect`ed to a no-op
+  while the panel is open (a `@Redirect` on just that call, not a cancelling `@Inject`, so the
+  method's button/`KeyMapping` bookkeeping still runs). `Minecraft#startAttack`
+  (`AttackConfirmMixin`) is still mixed into, but only to suppress the attack — it's the right
+  target for that, unlike `AttackBlockCallback`/`AttackEntityCallback`, which don't fire when the
+  crosshair targets neither block nor entity, exactly the case while looking at the panel/sky.
+  Scroll capture needed its own mixin too (`MouseHandler#onScroll`) since Fabric API exposes no
+  public scroll event.
+- **Nothing in vanilla knows the panel exists, so its cursor release has to be re-asserted.**
+  `Minecraft.setScreen(null)` — i.e. closing *any* screen — calls `mouseHandler.grabMouse()`
+  unconditionally, which would leave the panel rendering but un-interactable. `StatsPanelState`
+  exposes `reconcileCursor()`, polled from the existing `END_CLIENT_TICK` callback, which
+  re-releases the cursor whenever the panel is open, no `Screen` is up, and `isMouseGrabbed()` is
+  true. Prefer extending that reconcile over special-casing new cursor-stealing paths one by one.
 - **Class definitions roll starting stats randomly within a variance range, biased by the
   class** — `base * (1 ± variance)`, uniform within that band (see `CharacterCreation.rollStat`,
   a pure function taking a `DoubleSupplier` so it's unit-testable without any Minecraft classes).
@@ -106,11 +119,23 @@ real client and are still outstanding:
 - Cursor release on panel open (camera-look pauses, WASD still works) and grab on close (no
   camera snap — verify this explicitly, since it's the one behavior that can't be inferred from
   code review alone).
-- Hovering a stat's `[i]` icon shows its description tooltip; clicking directly on a primary stat
-  row spends a point there.
+- Hovering a stat's `[i]` icon shows its description tooltip, word-wrapped at 190px and staying
+  on-screen; clicking directly on a primary stat row spends a point into **that** row (this is the
+  case the `MousePressMixin` `@Redirect` exists for — before it, vanilla re-grabbed the cursor on
+  the first press and the point landed on whichever row sat at screen centre).
+- Opening a `Screen` (class picker, inventory, pause menu) while the panel is open and then closing
+  it: the cursor must come back released within a tick, panel still interactable.
 - The gated diamond-ore example end-to-end: fails under threshold, succeeds once buffed past
   Level 80 or Strength 500, and occasionally succeeds via the Luck bypass roll while still under
   threshold (check statistically over many attempts).
+
+Two **known limitations** of the current HUD pass, deliberately not fixed:
+- The Derived Stats section only appears in singleplayer/on an integrated server.
+  `DerivedStatRegistry` is fed by a client-side resource-reload listener that a dedicated server
+  never populates, so `StatsPanelGeometry.stealthDefinition()` comes back empty there and the
+  section is simply absent. (Stat *values* still sync fine — they're persisted on the component.)
+- Hovering a row does not highlight it, and the scroll/arrow `selectedRow` marker does not follow
+  the cursor; the two navigation modes are independent.
 
 To verify manually: build the jar and drop it into a PrismLauncher (or similar) 1.20.1 Fabric
 instance's `mods/` folder alongside Fabric API and Cardinal Components API (base + entity)
@@ -143,11 +168,15 @@ for checking server-side state independent of the HUD.
     `ModKeyBindings` (toggle + arrow-nav keys), `ClassPickerScreen` (a normal modal `Screen` — fine
     for a one-time setup flow, unlike the HUD).
   - `client/hud/` — `StatsPanelState` (open flag + selected row; the single authoritative point
-    that releases/grabs the OS cursor via vanilla's `MouseHandler` on panel open/close),
-    `StatsHudOverlay` (the `HudRenderCallback`), `StatsRowLayout` (pure panel/row/icon geometry and
-    mouse hit-testing, kept free of Minecraft rendering classes so it's unit-testable).
-  - `mixin/client/` — `MouseScrollMixin` (scroll capture), `AttackConfirmMixin` (left-click
-    repurposed as "spend a point into the hovered primary-stat row").
+    that releases/grabs the OS cursor via vanilla's `MouseHandler`, on panel open/close and via the
+    per-tick `reconcileCursor()`), `StatsHudOverlay` (the `HudRenderCallback`), `StatsRowLayout`
+    (pure panel/row/icon geometry and mouse hit-testing, kept free of Minecraft rendering classes
+    so it's unit-testable), `StatsPanelGeometry` (the thin layer that feeds `StatsRowLayout` the
+    live derived-stat row count — the renderer and the click hit-tester must agree on panel height
+    exactly or clicks land on the wrong row, so that lookup has exactly one home).
+  - `mixin/client/` — `MouseScrollMixin` (scroll capture), `MousePressMixin` (click-to-spend
+    hit-test at `MouseHandler#onPress` HEAD, plus the `@Redirect` suppressing vanilla's
+    re-grab-on-press), `AttackConfirmMixin` (suppresses the vanilla attack while the panel is open).
 - `src/main/resources/data/thesystem/`
   - `classes/vanguard.json`, `classes/outrider.json` — the two example classes (Strength/Defense-
     and Dexterity/Luck-biased respectively). Names/flavor are placeholders, not final content.
@@ -156,7 +185,7 @@ for checking server-side state independent of the HUD.
     500, with a Luck-bypass threshold of 1000).
 - `src/test/java/com/example/thesystem/` — JUnit 5 tests for every pure-logic piece above
   (`XpCurveTest`, `DerivedStatFormulaTest`, `CharacterCreationTest`, `RequirementCheckerTest`,
-  `StatTierTest`, `StatsRowLayoutTest`, `PrimaryStatTest`) — 38 tests total, all headlessly
+  `StatTierTest`, `StatsRowLayoutTest`, `PrimaryStatTest`) — 39 tests total, all headlessly
   runnable, no Minecraft client/display needed.
 
 ## Conventions & gotchas
