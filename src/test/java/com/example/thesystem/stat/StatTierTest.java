@@ -53,6 +53,15 @@ class StatTierTest {
 	}
 
 	@Test
+	void nonPositiveReferenceMaxDegradesToLowInsteadOfNaNLegendary() {
+		// value / 0.0 is +Infinity (or NaN when value is also 0), and NaN fails every band
+		// comparison, which would otherwise fall through to LEGENDARY.
+		assertEquals(StatTier.LOW, StatTier.forRatio(50.0, 0.0));
+		assertEquals(StatTier.LOW, StatTier.forRatio(0.0, 0.0));
+		assertEquals(StatTier.LOW, StatTier.forRatio(50.0, -10.0));
+	}
+
+	@Test
 	void labelsAreHumanReadable() {
 		assertEquals("Low", StatTier.LOW.label());
 		assertEquals("Below Average", StatTier.BELOW_AVERAGE.label());

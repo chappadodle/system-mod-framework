@@ -9,6 +9,13 @@ public enum StatTier {
 	LOW, BELOW_AVERAGE, AVERAGE, HIGH, EXCEPTIONAL, LEGENDARY;
 
 	public static StatTier forRatio(double value, double referenceMax) {
+		// A non-positive reference max would make the ratio NaN (or infinite), and NaN fails every
+		// comparison below, silently falling through to LEGENDARY. Not reachable today (derived
+		// stats default `scale` to 1.0 and primary stats use a fixed 500.0), but an explicit
+		// `"scale": 0` in a future derived-stat JSON would hit it — degrade to LOW instead.
+		if (referenceMax <= 0) {
+			return LOW;
+		}
 		double ratio = value / referenceMax;
 		if (ratio < 0.20) {
 			return LOW;
