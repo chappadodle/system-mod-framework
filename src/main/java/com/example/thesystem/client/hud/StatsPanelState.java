@@ -1,11 +1,14 @@
 package com.example.thesystem.client.hud;
 
 import com.example.thesystem.stat.PrimaryStat;
+import net.minecraft.client.Minecraft;
 
 /**
  * Client-only state for the non-modal stats overlay: whether it's open, and which row is
- * selected for scroll/arrow navigation. Deliberately holds no OS-cursor state at all — see
- * {@link com.example.thesystem.mixin.client.MouseScrollMixin} for why.
+ * selected for scroll/arrow navigation. Cursor release/grab is driven from here (the single
+ * authoritative state-transition point) using vanilla's own {@code MouseHandler.releaseMouse()}/
+ * {@code grabMouse()} — both already handle the regrab-position reset internally, verified by
+ * decompiling the mapped jar, so no custom mixin is needed for that.
  */
 public final class StatsPanelState {
 	private static boolean open = false;
@@ -22,12 +25,18 @@ public final class StatsPanelState {
 
 	public static void toggle() {
 		open = !open;
-		if (!open) {
+		if (open) {
+			Minecraft.getInstance().mouseHandler.releaseMouse();
+		} else {
 			selectedRow = 0;
+			Minecraft.getInstance().mouseHandler.grabMouse();
 		}
 	}
 
 	public static void close() {
+		if (open) {
+			Minecraft.getInstance().mouseHandler.grabMouse();
+		}
 		open = false;
 		selectedRow = 0;
 	}
