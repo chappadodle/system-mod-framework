@@ -2,7 +2,12 @@ package com.example.thesystem.client.hud;
 
 public final class DamagePopup {
 	private static final long LIFETIME_MILLIS = 1000L;
-	private static final float RISE_PIXELS_PER_MILLI = 0.02f;
+	// yOffset is added directly into DamagePopupRenderer's world-space poseStack.translate (same
+	// units as jitterX's +/-0.15-block horizontal jitter), not screen pixels, despite this
+	// constant's name predating that wiring. 0.0005 blocks/ms yields 0.5 total blocks of rise over
+	// the full 1000ms lifetime -- a subtle float in line with the "Genshin-style" popups this is
+	// meant to evoke, not the ~20 blocks/second the original 0.02 value produced.
+	private static final float RISE_BLOCKS_PER_MILLI = 0.0005f;
 
 	private final int entityId;
 	private final float amount;
@@ -37,7 +42,7 @@ public final class DamagePopup {
 	}
 
 	public float yOffset(long now) {
-		return ageMillis(now) * RISE_PIXELS_PER_MILLI;
+		return ageMillis(now) * RISE_BLOCKS_PER_MILLI;
 	}
 
 	public float alpha(long now) {
