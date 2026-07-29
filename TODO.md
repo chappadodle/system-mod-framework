@@ -27,17 +27,33 @@ Full plan at `docs/superpowers/plans/2026-07-27-hud-rework-plan.md`. Remaining t
 - The gated diamond-ore example end-to-end, including the Luck bypass roll (check statistically
   over many attempts).
 
+## Recently completed: combat-stat wiring, test dummy, damage popups, creative tab
+
+Implemented via `.superpowers/sdd/2026-07-28-combat-stats-test-dummy-plan/` (8 tasks), on the
+`worktree-combat-stats-and-test-dummy` branch. See `CLAUDE.md` for full technical detail.
+
+- The four combat-relevant primary stats (Vitality, Strength, Defense, Dexterity) now drive real
+  vanilla combat attributes (max health, attack damage, armor, attack speed) via replace-not-stack
+  `AttributeModifier`s.
+- `thesystem:test_dummy` — a vanilla `Zombie` with zero AI/behavior changes, spawnable via its own
+  spawn egg or `/summon`, for exercising the stats framework end-to-end.
+- **Mob level nametag — done, and done generically**, superseding the item that used to be listed
+  here as deferred: every non-player `LivingEntity`, not just the test dummy, now shows its level
+  above its head (e.g. "Zombie Lv.1"), driven by `StatHolderImpl.updateNonPlayerNameTag()`.
+- Attacker-only floating damage-popup numbers (Genshin-style), via the mod's first non-client
+  mixin (`LivingEntityDamageMixin`) plus a dedicated S2C packet and client-side billboard renderer.
+- A `thesystem:main` creative-mode tab holding the test-dummy spawn egg.
+
 ## Next sub-projects (not started, deliberately deferred)
 
-- **Mob level nametag** — a plain zombie (test dummy only, no new AI/behavior) showing its level
-  above its head like a nametag, e.g. "Zombie Lv.1". `StatHolder` is already attached to every
-  `LivingEntity`, so the level value is already available; needs its own small design pass for the
-  actual render hook.
 - **Tag-gated XP** — XP should only be gained from mobs that show the level tag above ("tagged"
   mobs); untagged/vanilla-default mobs should not grant XP. Needs its own design pass first: does
   "tagged" mean *every* mob (since all already carry `StatHolder`), or only mobs explicitly
-  spawned/flagged as System mobs? This changes core XP-source rules and touches the larger,
-  deliberately-deferred mob-leveling/evolution sub-project.
+  spawned/flagged as System mobs? Note that as of the combat-stat/test-dummy work above, literally
+  every non-player mob *already* shows the level nametag generically — so "tagged" as originally
+  envisioned no longer distinguishes any subset of mobs; this design pass would need to introduce
+  actual mob-flagging, not just consume the existing nametag. This changes core XP-source rules and
+  touches the larger, deliberately-deferred mob-leveling/evolution sub-project.
 - **Mob leveling & evolution** (the big one) — mob-side leveling and evolution chains (e.g. zombie
   → ghoul). The data layer (`StatHolder` registered generically on every `LivingEntity`) is
   already built to support this without rework, but no mob-side logic exists yet. Large enough to

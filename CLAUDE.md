@@ -91,6 +91,50 @@ the scaffold/toolchain conventions this repo follows.
   stats/classes/requirements under their *own* namespace without touching this mod's files or
   colliding with its ids — definition ids are always the full `namespace:path`, never a bare path,
   for exactly that reason.
+- **The four combat-relevant primary stats (VITALITY, STRENGTH, DEFENSE, DEXTERITY) now drive real
+  vanilla combat attributes**, via `AttributeEffectFormula.bonusFor` (pure, unit-tested): VITALITY
+  → `Attributes.MAX_HEALTH`, STRENGTH → `Attributes.ATTACK_DAMAGE`, DEFENSE → `Attributes.ARMOR`,
+  DEXTERITY → `Attributes.ATTACK_SPEED`. LUCK is deliberately excluded —
+  `AttributeEffectFormula.bonusFor` throws `IllegalArgumentException` if called with it, so
+  `StatHolderImpl.ATTRIBUTE_STATS`'s keyset (the four-entry map above) is the only safe iteration
+  source. Bonuses are applied as **replace-not-stack `AttributeModifier`s**: each stat's modifier
+  id is a *fixed deterministic* UUID, `UUID.nameUUIDFromBytes(("thesystem:" + stat.key())
+  .getBytes(UTF_8))`, so `StatHolderImpl.applyAttributeEffects()` removes any existing modifier
+  with that id before adding the freshly computed one — re-applying after every `setStat`/
+  `readFromNbt` call never stacks duplicate bonuses. **Gotcha:** vanilla `Zombie.createAttributes()`
+  does not register `Attributes.ATTACK_SPEED` at all (confirmed via `javap`/CFR on the mapped jar)
+  — an ordinary zombie has no attack-speed attribute instance to modify — so
+  `applyAttributeEffects()` null-checks `LivingEntity#getAttribute` per mapping and skips missing
+  attributes gracefully rather than assuming every `LivingEntity` subclass carries all four
+  (`thesystem:test_dummy`'s own `createAttributes()` re-adds `ATTACK_SPEED` for exactly this
+  reason — see below).
+- **`thesystem:test_dummy` (`TestDummyZombie`, registered in `ModEntities`) is a vanilla `Zombie`
+  with zero AI/behavior changes** — no method overrides besides its own `createAttributes()` — it
+  exists purely to give a spawnable, disposable mob for exercising the stats framework end-to-end
+  without touching ordinary zombie spawns. Every non-player `LivingEntity` (this test dummy
+  included, but not limited to it) now shows a **generic level nametag** (e.g. "Zombie Lv.1"),
+  driven entirely by `StatHolderImpl.updateNonPlayerNameTag()` — it guards on `entity instanceof
+  Player` and no-ops for players, otherwise sets `entity.setCustomName(...)`/
+  `setCustomNameVisible(true)` from `entity.getType().getDescription()` plus the current level.
+  It's called from **three** places in `StatHolderImpl`, not one: the constructor, `setLevel`, and
+  `readFromNbt`. The constructor call exists because `level` starts at its field-initializer
+  default (`1`) directly, never through the `setLevel(int)` setter — without an explicit call
+  there, a freshly spawned mob would carry no nametag until its level next actually changed.
+- **`LivingEntityDamageMixin` is this mod's first non-client mixin.** It `@Redirect`s the
+  `CombatTracker.recordDamage(DamageSource, float)` call inside `LivingEntity#actuallyHurt` — that
+  call site hands over the *final*, post-armor/post-enchantment damage amount, which is what makes
+  it the right hook for a damage-popup number rather than the raw incoming damage. When the
+  `DamageSource`'s attacking entity is a `ServerPlayer`, it calls
+  `DamagePopupNetworking.sendDamagePopup`, which sends a `thesystem:damage_popup` packet to **that
+  one player only** (`ServerPlayNetworking.send`, not a broadcast) — a bystander never sees another
+  player's damage numbers. Client-side, `TheSystemClient`'s receiver feeds
+  `DamagePopupManager.add(entityId, amount)`, and `DamagePopupRenderer` (registered on
+  `WorldRenderEvents.AFTER_ENTITIES`) draws each active `DamagePopup` every frame using the exact
+  billboard pose sequence vanilla's own `EntityRenderer#renderNameTag` uses (confirmed by
+  decompiling the mapped jar): translate to the target's camera-relative position,
+  `mulPose(camera.rotation())` to face the camera, then the fixed `-0.025F` text-to-world scale
+  before `Font#drawInBatch` — the same client-side billboard technique that draws vanilla nametags,
+  reused here for a rising, fading number instead of a static label.
 
 ## Build / run / verify
 
@@ -98,7 +142,8 @@ the scaffold/toolchain conventions this repo follows.
 JAVA_HOME=~/.local/jdks/temurin-21 ./gradlew build   # compile + unit tests + build jar -> build/libs/
 JAVA_HOME=~/.local/jdks/temurin-21 ./gradlew test    # unit tests only (XpCurve, DerivedStatFormula,
                                                       # RequirementChecker, CharacterCreation roll,
-                                                      # StatTier, StatsRowLayout, PrimaryStat)
+                                                      # StatTier, StatsRowLayout, PrimaryStat,
+                                                      # AttributeEffectFormula, DamagePopup)
 ```
 
 JSON-lint new/changed data files before building (same convention both sibling projects use):
@@ -128,6 +173,16 @@ real client and are still outstanding:
 - The gated diamond-ore example end-to-end: fails under threshold, succeeds once buffed past
   Level 80 or Strength 500, and occasionally succeeds via the Luck bypass roll while still under
   threshold (check statistically over many attempts).
+- Attribute effects changing real combat outcomes: raising VITALITY visibly raises max health,
+  STRENGTH raises melee damage dealt, DEFENSE raises armor points (shown in the vanilla armor
+  bar), and DEXTERITY raises attack speed on entities that actually carry that attribute.
+- Test-dummy spawn (via the spawn egg or `/summon thesystem:test_dummy`): full vanilla zombie
+  AI/behavior intact (pathing, burning in daylight, breaking doors if applicable), and the
+  "Zombie Lv.1"-style nametag showing above its head and staying in sync as its level changes.
+- Damage popups: rising, fading numbers appear only above mobs *this* player just hit, never for
+  damage another nearby player deals; they drift/fade out correctly over their ~1-second lifetime.
+- Creative-tab spawn egg: the `thesystem:main` creative tab shows the test-dummy spawn egg with
+  its correct icon tint and item name, and using it spawns a correctly-labeled dummy.
 
 Two **known limitations** of the current HUD pass, deliberately not fixed:
 - The Derived Stats section only appears in singleplayer/on an integrated server.
@@ -159,10 +214,19 @@ for checking server-side state independent of the HUD.
   - `requirement/` — `Condition`/`LuckBypass`/`RequirementDefinition` (data), `RequirementChecker`
     (pure OR-check + bypass-chance math), `RequirementRegistry` (JSON reload listener, indexed by
     target block id), `BlockRequirementBinding` (the real `PlayerBlockBreakEvents` wiring).
+  - `entity/` — `TestDummyZombie` (vanilla `Zombie` subclass, zero AI overrides besides
+    `createAttributes()`) and `ModEntities` (the `thesystem:test_dummy` `EntityType` registration
+    plus its `FabricDefaultAttributeRegistry` call).
+  - `item/` — `ModItems` (`thesystem:test_dummy_spawn_egg`, a `SpawnEggItem` for
+    `ModEntities.TEST_DUMMY`) and `ModItemGroups` (`thesystem:main`, the mod's one creative-mode
+    tab, icon'd with and populated by that spawn egg).
   - `network/ModNetworking.java` — `open_class_picker` (S2C), `choose_class` (C2S),
     `spend_point` (C2S). Plain `FriendlyByteBuf`-based Fabric Networking API v1 (this MC version
     predates the codec/payload networking system) — server-side logic lives here since
     `ServerPlayNetworking` is safe to reference from common code.
+  - `network/DamagePopupNetworking.java` — the S2C `damage_popup` packet (target entity id + final
+    dealt-damage amount), sent attacker-only from `LivingEntityDamageMixin` (see the "first
+    non-client mixin" note above).
   - `command/DebugCommand.java` — `/thesystem debug stats`, a throwaway inspection tool.
   - `client/` — `TheSystemClient` (client entrypoint, registers the `open_class_picker` receiver),
     `ModKeyBindings` (toggle + arrow-nav keys), `ClassPickerScreen` (a normal modal `Screen` — fine
@@ -173,7 +237,17 @@ for checking server-side state independent of the HUD.
     (pure panel/row/icon geometry and mouse hit-testing, kept free of Minecraft rendering classes
     so it's unit-testable), `StatsPanelGeometry` (the thin layer that feeds `StatsRowLayout` the
     live derived-stat row count — the renderer and the click hit-tester must agree on panel height
-    exactly or clicks land on the wrong row, so that lookup has exactly one home).
+    exactly or clicks land on the wrong row, so that lookup has exactly one home), `DamagePopup`
+    (pure per-popup lifetime/drift/fade math — entity id, damage amount, spawn timestamp,
+    horizontal jitter; unit-tested with no Minecraft classes involved), `DamagePopupManager`
+    (client-side registry of currently-active popups, fed only by this player's own
+    `damage_popup` packet receiver in `TheSystemClient`), and `DamagePopupRenderer` (the
+    `WorldRenderEvents.AFTER_ENTITIES` draw call — see the mixin/network note above for the full
+    server-to-render pipeline).
+  - `mixin/LivingEntityDamageMixin.java` — the mod's one common-side mixin so far, registered in
+    `thesystem.mixins.json`'s top-level `"mixins"` list (not its `"client"` list) because its
+    target, `LivingEntity#actuallyHurt`, runs on the server — a client-only mixin config entry
+    would simply never fire for it on a dedicated server.
   - `mixin/client/` — `MouseScrollMixin` (scroll capture), `MousePressMixin` (click-to-spend
     hit-test at `MouseHandler#onPress` HEAD, plus the `@Redirect` suppressing vanilla's
     re-grab-on-press), `AttackConfirmMixin` (suppresses the vanilla attack while the panel is open).
@@ -185,8 +259,8 @@ for checking server-side state independent of the HUD.
     500, with a Luck-bypass threshold of 1000).
 - `src/test/java/com/example/thesystem/` — JUnit 5 tests for every pure-logic piece above
   (`XpCurveTest`, `DerivedStatFormulaTest`, `CharacterCreationTest`, `RequirementCheckerTest`,
-  `StatTierTest`, `StatsRowLayoutTest`, `PrimaryStatTest`) — 39 tests total, all headlessly
-  runnable, no Minecraft client/display needed.
+  `StatTierTest`, `StatsRowLayoutTest`, `PrimaryStatTest`, `AttributeEffectFormulaTest`,
+  `DamagePopupTest`) — 46 tests total, all headlessly runnable, no Minecraft client/display needed.
 
 ## Conventions & gotchas
 
