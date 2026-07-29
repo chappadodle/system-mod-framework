@@ -2,5 +2,8 @@
   "category.thesystem": "the System",
   "key.thesystem.toggle_panel": "Toggle Stats Panel",
   "key.thesystem.nav_up": "Stats Panel: Select Previous",
-  "key.thesystem.nav_down": "Stats Panel: Select Next"
+  "key.thesystem.nav_down": "Stats Panel: Select Next",
+  "item.thesystem.test_dummy_spawn_egg": "Test Dummy Spawn Egg",
+  "entity.thesystem.test_dummy": "Zombie",
+  "itemGroup.thesystem.main": "the System"
 }
