@@ -1,6 +1,9 @@
 package com.example.thesystem.client;
 
+import com.example.thesystem.client.hud.DamagePopupManager;
+import com.example.thesystem.client.hud.DamagePopupRenderer;
 import com.example.thesystem.client.hud.StatsHudOverlay;
+import com.example.thesystem.network.DamagePopupNetworking;
 import com.example.thesystem.network.ModNetworking;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -22,6 +25,13 @@ public class TheSystemClient implements ClientModInitializer {
 			}
 			client.execute(() -> client.setScreen(new ClassPickerScreen(options)));
 		});
+
+		ClientPlayNetworking.registerGlobalReceiver(DamagePopupNetworking.DAMAGE_POPUP, (client, handler, buf, responseSender) -> {
+			int entityId = buf.readVarInt();
+			float amount = buf.readFloat();
+			client.execute(() -> DamagePopupManager.add(entityId, amount));
+		});
+		DamagePopupRenderer.register();
 
 		ModKeyBindings.register();
 		StatsHudOverlay.register();
