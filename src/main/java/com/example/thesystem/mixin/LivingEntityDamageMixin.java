@@ -11,12 +11,12 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityDamageMixin {
-    @Redirect(method = "actuallyHurt", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/damagesource/CombatTracker;recordDamage(Lnet/minecraft/world/damagesource/DamageSource;F)V"))
-    private void thesystem$captureFinalDamage(CombatTracker tracker, DamageSource damageSource, float amount) {
-        tracker.recordDamage(damageSource, amount);
-        if (damageSource.getEntity() instanceof ServerPlayer attacker) {
-            DamagePopupNetworking.sendDamagePopup(attacker, (LivingEntity) (Object) this, amount);
-        }
-    }
+	@Redirect(method = "actuallyHurt", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/world/damagesource/CombatTracker;recordDamage(Lnet/minecraft/world/damagesource/DamageSource;F)V"))
+	private void thesystem$captureFinalDamage(CombatTracker tracker, DamageSource damageSource, float amount) {
+		tracker.recordDamage(damageSource, amount);
+		if (damageSource.getEntity() instanceof ServerPlayer attacker) {
+			DamagePopupNetworking.sendDamagePopup(attacker, (LivingEntity) (Object) this, amount);
+		}
+	}
 }
