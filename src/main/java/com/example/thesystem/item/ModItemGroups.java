@@ -9,19 +9,19 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 
 public final class ModItemGroups {
-    public static final CreativeModeTab MAIN = Registry.register(
-            BuiltInRegistries.CREATIVE_MODE_TAB,
-            TheSystem.id("main"),
-            FabricItemGroup.builder()
-                    .title(Component.translatable("itemGroup.thesystem.main"))
-                    .icon(() -> new ItemStack(ModItems.TEST_DUMMY_SPAWN_EGG))
-                    .displayItems((params, output) -> output.accept(ModItems.TEST_DUMMY_SPAWN_EGG))
-                    .build()
-    );
+	public static final CreativeModeTab MAIN = Registry.register(
+			BuiltInRegistries.CREATIVE_MODE_TAB,
+			TheSystem.id("main"),
+			FabricItemGroup.builder()
+					.title(Component.translatable("itemGroup.thesystem.main"))
+					.icon(() -> new ItemStack(ModItems.TEST_DUMMY_SPAWN_EGG))
+					.displayItems((params, output) -> output.accept(ModItems.TEST_DUMMY_SPAWN_EGG))
+					.build()
+	);
 
-    private ModItemGroups() {
-    }
+	private ModItemGroups() {
+	}
 
-    public static void register() {
-    }
+	public static void register() {
+	}
 }

@@ -33,6 +33,16 @@ class DamagePopupTest {
 	}
 
 	@Test
+	void yOffsetMatchesExpectedMagnitudeAtLifetimeBoundary() {
+		// RISE_BLOCKS_PER_MILLI is 0.0005f blocks/ms, so over the full 1000ms lifetime the popup
+		// should have risen exactly 0.5 world-space blocks -- this is the assertion that should
+		// have caught the earlier 40x-too-large rise-speed constant bug (0.02, ~20 blocks/second)
+		// instead of only checking monotonicity, which any positive constant would satisfy.
+		DamagePopup popup = new DamagePopup(1, 5.0f, SPAWN, 0.0f);
+		assertEquals(0.5f, popup.yOffset(SPAWN + 1000L), 0.001f);
+	}
+
+	@Test
 	void alphaStartsAtOneAndDecreasesTowardZeroApproachingLifetime() {
 		DamagePopup popup = new DamagePopup(1, 5.0f, SPAWN, 0.0f);
 		assertEquals(1.0f, popup.alpha(SPAWN));

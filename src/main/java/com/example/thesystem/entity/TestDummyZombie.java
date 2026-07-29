@@ -13,12 +13,12 @@ import net.minecraft.world.level.Level;
  * defaults (Level 1, every PrimaryStat at 0.0) with no extra initialization needed here.
  */
 public class TestDummyZombie extends Zombie {
-    public TestDummyZombie(EntityType<? extends Zombie> entityType, Level level) {
-        super(entityType, level);
-    }
+	public TestDummyZombie(EntityType<? extends Zombie> entityType, Level level) {
+		super(entityType, level);
+	}
 
-    /** Adds ATTACK_SPEED, which vanilla Zombie's own createAttributes() omits by default. */
-    public static AttributeSupplier.Builder createAttributes() {
-        return Zombie.createAttributes().add(Attributes.ATTACK_SPEED);
-    }
+	/** Adds ATTACK_SPEED, which vanilla Zombie's own createAttributes() omits by default. */
+	public static AttributeSupplier.Builder createAttributes() {
+		return Zombie.createAttributes().add(Attributes.ATTACK_SPEED);
+	}
 }

@@ -134,7 +134,11 @@ the scaffold/toolchain conventions this repo follows.
   decompiling the mapped jar): translate to the target's camera-relative position,
   `mulPose(camera.rotation())` to face the camera, then the fixed `-0.025F` text-to-world scale
   before `Font#drawInBatch` — the same client-side billboard technique that draws vanilla nametags,
-  reused here for a rising, fading number instead of a static label.
+  reused here for a rising, fading number instead of a static label. **Known gap:** `Player` and
+  `ArmorStand` both override their own damage-handling methods and never call
+  `super.actuallyHurt`, so `LivingEntityDamageMixin` never fires for them — hitting another player
+  or an armor stand currently produces no damage popup (mob targets only, matching this plan's
+  original scope; left as-is for this pass).
 
 ## Build / run / verify
 

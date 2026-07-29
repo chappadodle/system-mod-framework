@@ -86,6 +86,6 @@ public final class DamagePopupRenderer {
 	}
 
 	private static String formatAmount(float amount) {
-		return String.format("%.1f", amount);
+		return String.format(java.util.Locale.ROOT, "%.1f", amount);
 	}
 }

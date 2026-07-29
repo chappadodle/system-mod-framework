@@ -141,6 +141,16 @@ public class StatHolderImpl implements StatHolder, AutoSyncedComponent {
 	 * {@link #ATTRIBUTE_STATS} (vanilla {@code Zombie}, for example, has no
 	 * {@code Attributes.ATTACK_SPEED}), so {@link LivingEntity#getAttribute} is null-checked per
 	 * attribute and skipped gracefully rather than assumed present.
+	 *
+	 * <p><b>Never call this from {@link StatHolderImpl}'s constructor.</b> Cardinal Components'
+	 * {@code MixinEntity} attaches components at the end of {@code Entity}'s own constructor, which
+	 * runs — and returns — before {@code LivingEntity}'s constructor goes on to assign its
+	 * {@code attributes} field (`this.attributes = new AttributeMap(...)`, confirmed by
+	 * decompiling the mapped jar). So during {@code StatHolderImpl}'s own constructor,
+	 * {@code entity.getAttribute(...)} would run against a {@code LivingEntity} whose
+	 * {@code AttributeMap} doesn't exist yet — a guaranteed NPE for every entity in the game.
+	 * Callers must only invoke this after construction has fully completed (currently: {@link
+	 * #setStat}, {@link #setLevel}, {@link #readFromNbt}).
 	 */
 	private void applyAttributeEffects() {
 		if (entity.level().isClientSide()) {
@@ -153,10 +163,18 @@ public class StatHolderImpl implements StatHolder, AutoSyncedComponent {
 			}
 			PrimaryStat stat = mapping.getKey();
 			UUID modifierId = UUID.nameUUIDFromBytes(("thesystem:" + stat.key()).getBytes(StandardCharsets.UTF_8));
-			if (instance.getModifier(modifierId) != null) {
-				instance.removeModifier(modifierId);
-			}
+			// AttributeInstance#removeModifier(UUID) already null-checks internally, so no need to
+			// guard with getModifier(...) != null first.
+			instance.removeModifier(modifierId);
 			double bonus = AttributeEffectFormula.bonusFor(stat, primaryStats.get(stat));
+			if (bonus == 0.0) {
+				// Skip adding a zero-value modifier: merely calling getAttribute(...) above already
+				// lazily instantiated this AttributeInstance (AttributeMap#getInstance uses
+				// computeIfAbsent), which is unavoidable and harmless, but actually adding a 0.0
+				// modifier would make AttributeMap#save() persist a useless extra NBT entry forever
+				// and trigger an empty ClientboundUpdateAttributesPacket on every load.
+				continue;
+			}
 			instance.addPermanentModifier(new AttributeModifier(modifierId, "thesystem:" + stat.key() + "_bonus", bonus, AttributeModifier.Operation.ADDITION));
 		}
 	}
@@ -165,15 +183,54 @@ public class StatHolderImpl implements StatHolder, AutoSyncedComponent {
 		ModComponents.STATS.sync(entity);
 	}
 
+	/**
+	 * Regenerates the generic "<EntityType description> Lv.<level>" nametag — but only when it's
+	 * safe to overwrite. Excludes {@link net.minecraft.world.entity.player.Player} (players have
+	 * their own name) and {@link net.minecraft.world.entity.decoration.ArmorStand} (decorative/
+	 * marker stands shouldn't get a permanently-visible level label). For everything else, this is
+	 * also called from {@link #readFromNbt} on every load — unconditionally overwriting there would
+	 * destroy a real player-given custom name (nametag item, spawner, {@code /summon}, another mod)
+	 * every time the entity reloads. So it only (re)sets the name when the entity currently has no
+	 * custom name, or its current custom name matches exactly what this method would itself
+	 * generate (i.e. a stale label from a previous level, safe to refresh).
+	 */
 	private void updateNonPlayerNameTag() {
-		if (entity instanceof net.minecraft.world.entity.player.Player) {
+		if (entity instanceof net.minecraft.world.entity.player.Player
+				|| entity instanceof net.minecraft.world.entity.decoration.ArmorStand) {
 			return;
 		}
 		net.minecraft.network.chat.Component label = net.minecraft.network.chat.Component.empty()
 				.append(entity.getType().getDescription())
 				.append(" Lv." + level);
+
+		net.minecraft.network.chat.Component currentName = entity.getCustomName();
+		if (currentName != null && !isGeneratedNameTag(currentName)) {
+			// A real, player-given custom name is present — leave it alone.
+			return;
+		}
+
 		entity.setCustomName(label);
 		entity.setCustomNameVisible(true);
+	}
+
+	/**
+	 * True if {@code name} matches the "<EntityType description> Lv.<any level>" pattern this
+	 * system generates, for any level value — used to tell a stale self-generated label (safe to
+	 * refresh on level change) apart from a genuine player-given custom name (never overwritten).
+	 */
+	private boolean isGeneratedNameTag(net.minecraft.network.chat.Component name) {
+		String plain = name.getString();
+		String prefix = entity.getType().getDescription().getString() + " Lv.";
+		if (!plain.startsWith(prefix)) {
+			return false;
+		}
+		String suffix = plain.substring(prefix.length());
+		try {
+			Integer.parseInt(suffix);
+			return true;
+		} catch (NumberFormatException e) {
+			return false;
+		}
 	}
 
 	@Override

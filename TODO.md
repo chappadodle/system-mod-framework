@@ -2,30 +2,25 @@
 
 Tracking what's left, in one place. See `CHANGELOG.md` for what's already done.
 
-## In progress: HUD rework (`worktree-hud-rework` branch)
-
-Full plan at `docs/superpowers/plans/2026-07-27-hud-rework-plan.md`. Remaining tasks:
-
-- [x] `StatTier` — value-to-tier-label pure logic
-- [x] `StatsRowLayout` — panel geometry & mouse hit-testing pure logic
-- [ ] Derived-stat descriptions (data-driven, for info tooltips)
-- [ ] Primary-stat descriptions (hardcoded, for info tooltips)
-- [ ] Delete the broken blur subsystem (`BlurEffect`, `GameRendererAccessor`)
-- [ ] Cursor release/grab wired to panel open/close
-- [ ] Rewrite `StatsHudOverlay` — dimmed backdrop, sectioned left panel, bars, tooltips
-- [ ] Click-to-spend on hovered row (replacing click-on-selected-row)
-- [ ] Final build, `CLAUDE.md` update, manual-verification checklist
-- [ ] Final whole-branch review, then merge to `master`
-
 ## Manual in-game verification (needs a real client — can't be checked headlessly)
 
 - Cardinal Components persistence across a relog, and across death/respawn specifically.
 - The class-picker screen appearing on first join, landing the player in the right biome.
-- Once the HUD rework lands: left-anchored position, dimmed (not blurred) backdrop, the three
-  sections, tier-labeled bars reading correctly, cursor release/regrab with no camera snap, hover
-  tooltips, click-to-spend.
+- The stats panel (HUD rework, merged to `master`): left-anchored position, dimmed (not blurred)
+  backdrop, the three sections, tier-labeled bars reading correctly, cursor release/regrab with no
+  camera snap, hover tooltips, click-to-spend.
 - The gated diamond-ore example end-to-end, including the Luck bypass roll (check statistically
   over many attempts).
+- Attribute effects changing real combat outcomes: raising VITALITY visibly raises max health,
+  STRENGTH raises melee damage dealt, DEFENSE raises armor points (vanilla armor bar), and
+  DEXTERITY raises attack speed on entities that actually carry that attribute.
+- Test-dummy spawn (via the spawn egg or `/summon thesystem:test_dummy`): full vanilla zombie
+  AI/behavior intact (pathing, burning in daylight, breaking doors if applicable), and the
+  "Zombie Lv.1"-style nametag showing above its head and staying in sync as its level changes.
+- Damage popups: rising, fading numbers appear only above mobs *this* player just hit, never for
+  damage another nearby player deals; they drift/fade out correctly over their ~1-second lifetime.
+- Creative-tab spawn egg: the `thesystem:main` creative tab shows the test-dummy spawn egg with
+  its correct icon tint and item name, and using it spawns a correctly-labeled dummy.
 
 ## Recently completed: combat-stat wiring, test dummy, damage popups, creative tab
 

@@ -8,15 +8,15 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
 
 public final class ModItems {
-    public static final Item TEST_DUMMY_SPAWN_EGG = Registry.register(
-            BuiltInRegistries.ITEM,
-            TheSystem.id("test_dummy_spawn_egg"),
-            new SpawnEggItem(ModEntities.TEST_DUMMY, 0x5D8A44, 0x2E4B1E, new Item.Properties())
-    );
+	public static final Item TEST_DUMMY_SPAWN_EGG = Registry.register(
+			BuiltInRegistries.ITEM,
+			TheSystem.id("test_dummy_spawn_egg"),
+			new SpawnEggItem(ModEntities.TEST_DUMMY, 0x5D8A44, 0x2E4B1E, new Item.Properties())
+	);
 
-    private ModItems() {
-    }
+	private ModItems() {
+	}
 
-    public static void register() {
-    }
+	public static void register() {
+	}
 }
