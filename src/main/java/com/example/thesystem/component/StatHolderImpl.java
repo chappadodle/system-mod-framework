@@ -56,6 +56,7 @@ public class StatHolderImpl implements StatHolder, AutoSyncedComponent {
 		for (PrimaryStat stat : PrimaryStat.values()) {
 			primaryStats.put(stat, 0.0);
 		}
+		updateNonPlayerNameTag();
 	}
 
 	@Override
@@ -79,6 +80,7 @@ public class StatHolderImpl implements StatHolder, AutoSyncedComponent {
 	@Override
 	public void setLevel(int level) {
 		this.level = level;
+		updateNonPlayerNameTag();
 		recomputeDerivedStats();
 		sync();
 	}
@@ -163,6 +165,17 @@ public class StatHolderImpl implements StatHolder, AutoSyncedComponent {
 		ModComponents.STATS.sync(entity);
 	}
 
+	private void updateNonPlayerNameTag() {
+		if (entity instanceof net.minecraft.world.entity.player.Player) {
+			return;
+		}
+		net.minecraft.network.chat.Component label = net.minecraft.network.chat.Component.empty()
+				.append(entity.getType().getDescription())
+				.append(" Lv." + level);
+		entity.setCustomName(label);
+		entity.setCustomNameVisible(true);
+	}
+
 	@Override
 	public void readFromNbt(CompoundTag tag) {
 		CompoundTag primaryTag = tag.getCompound("primary_stats");
@@ -193,6 +206,7 @@ public class StatHolderImpl implements StatHolder, AutoSyncedComponent {
 
 		recomputeDerivedStats();
 		applyAttributeEffects();
+		updateNonPlayerNameTag();
 	}
 
 	@Override
