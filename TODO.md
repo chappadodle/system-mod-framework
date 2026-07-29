@@ -49,11 +49,8 @@ Implemented via `.superpowers/sdd/2026-07-28-combat-stats-test-dummy-plan/` (8 t
 - **Tag-gated XP** — XP should only be gained from mobs that show the level tag above ("tagged"
   mobs); untagged/vanilla-default mobs should not grant XP. Needs its own design pass first: does
   "tagged" mean *every* mob (since all already carry `StatHolder`), or only mobs explicitly
-  spawned/flagged as System mobs? Note that as of the combat-stat/test-dummy work above, literally
-  every non-player mob *already* shows the level nametag generically — so "tagged" as originally
-  envisioned no longer distinguishes any subset of mobs; this design pass would need to introduce
-  actual mob-flagging, not just consume the existing nametag. This changes core XP-source rules and
-  touches the larger, deliberately-deferred mob-leveling/evolution sub-project.
+  spawned/flagged as System mobs? This changes core XP-source rules and touches the larger,
+  deliberately-deferred mob-leveling/evolution sub-project.
 - **Mob leveling & evolution** (the big one) — mob-side leveling and evolution chains (e.g. zombie
   → ghoul). The data layer (`StatHolder` registered generically on every `LivingEntity`) is
   already built to support this without rework, but no mob-side logic exists yet. Large enough to
