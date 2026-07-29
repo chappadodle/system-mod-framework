@@ -3,6 +3,7 @@ package com.example.thesystem;
 import com.example.thesystem.classdef.ClassRegistry;
 import com.example.thesystem.command.DebugCommand;
 import com.example.thesystem.component.ModComponents;
+import com.example.thesystem.entity.ModEntities;
 import com.example.thesystem.level.XpSources;
 import com.example.thesystem.network.ModNetworking;
 import com.example.thesystem.requirement.BlockRequirementBinding;
@@ -26,6 +27,7 @@ public class TheSystem implements ModInitializer {
 	public void onInitialize() {
 		LOGGER.info("the System initializing");
 		DebugCommand.register();
+		ModEntities.register();
 		XpSources.register();
 		DerivedStatRegistry.register();
 		ClassRegistry.register();
