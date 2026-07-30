@@ -3,6 +3,40 @@
 All notable changes to this project, newest first. This is a personal/small-team project, so
 entries are grouped by work session rather than by version number.
 
+## 2026-07-30: Addon extensibility hardening, Skills framework, and docs
+
+Audited and documented the three existing data-driven extension points (`classes/`,
+`derived_stats/`, `requirements/`), added a fourth (`skills/`), and built a real standalone addon
+mod proving the whole pattern end-to-end. See
+`docs/superpowers/specs/2026-07-30-addon-extensibility-design.md` and
+`docs/superpowers/plans/2026-07-30-addon-extensibility-plan.md`.
+
+**Fixed:**
+- `RequirementRegistry` now validates a requirement's stat name at load time. Previously a
+  typo'd stat name parsed successfully and then silently never matched at runtime — now it fails
+  loudly and is skipped, matching `ClassRegistry`/`DerivedStatRegistry`'s existing behavior.
+
+**Added:**
+- A new Skills extension point: `SkillRegistry` (JSON metadata) + `SkillBehaviorRegistry` (Java
+  behavior registration) + `SkillHolder` (per-player level/XP storage). Core ships this
+  framework empty — no built-in skills.
+- Proficiency-through-use leveling: using a skill grants it XP scaled by the target's level,
+  re-deriving the skill's level from total XP the same way the player's own level works
+  (`SkillXpCurve`/`SkillProgressHandler`). Inspired by the W System.
+- A generic "use skill" pipeline: a new keybind raytraces the crosshair target and triggers
+  whichever skill is registered, via a new C2S packet.
+- `/thesystem debug skill set <skill_id> <level>` for testing skill progress directly.
+- `addon-example/` — a real, separate, buildable Fabric mod (its own repo, sibling to this one)
+  implementing one worked-example skill, Appraisal: a 10-level, cumulative mob-info reveal.
+- `docs/ADDONS.md` — the addon-author guide covering all four extension points.
+- Unit test coverage for every data-driven registry's `parse` method (`RequirementRegistryTest`,
+  `ClassRegistryTest`, `DerivedStatRegistryTest`, `SkillRegistryTest`), plus `SkillXpCurveTest`
+  and `AppraisalBehaviorTest` (in `addon-example`).
+
+**Deferred (see `TODO.md`):** the rest of the W-System Skill Points economy (how a skill is first
+unlocked, purchase costs, evolution), new addon hooks for XP sources/attribute effects/requirement
+condition types, a skill-selection UI, and the separately-noted "dev/super mode" idea.
+
 ## 2026-07-27 — 2026-07-28: HUD rework (in progress)
 
 First manual in-game playtest of sub-project 1 surfaced real problems with the stats panel, now

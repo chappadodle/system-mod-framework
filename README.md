@@ -22,6 +22,8 @@ See:
 - [`TODO.md`](TODO.md) — what's left, tracked in one place
 - [`CLAUDE.md`](CLAUDE.md) — detailed developer/architecture notes (build steps, verified API
   gotchas, design rationale)
+- [`docs/ADDONS.md`](docs/ADDONS.md) — how to extend this mod from your own addon (classes,
+  derived stats, requirements, and the Skills framework), with a complete worked example
 
 ## Building
 
