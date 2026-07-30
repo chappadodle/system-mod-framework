@@ -61,7 +61,7 @@ public final class ClassRegistry extends SimpleJsonResourceReloadListener implem
 		TheSystem.LOGGER.info("Loaded {} class definitions", DEFINITIONS.size());
 	}
 
-	private static CharacterClassDefinition parse(String id, JsonObject json) {
+	static CharacterClassDefinition parse(String id, JsonObject json) {
 		String name = json.get("name").getAsString();
 		String description = json.get("description").getAsString();
 
