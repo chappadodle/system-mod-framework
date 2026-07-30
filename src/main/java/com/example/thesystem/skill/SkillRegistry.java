@@ -62,6 +62,9 @@ public final class SkillRegistry extends SimpleJsonResourceReloadListener implem
 		String name = json.get("name").getAsString();
 		String description = json.has("description") ? json.get("description").getAsString() : "No description available.";
 		int maxLevel = json.get("max_level").getAsInt();
+		if (maxLevel < 1) {
+			throw new IllegalArgumentException("max_level must be >= 1, got " + maxLevel);
+		}
 		return new SkillDefinition(id, name, description, maxLevel);
 	}
 

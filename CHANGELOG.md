@@ -22,7 +22,8 @@ mod proving the whole pattern end-to-end. See
   framework empty — no built-in skills.
 - Proficiency-through-use leveling: using a skill grants it XP scaled by the target's level,
   re-deriving the skill's level from total XP the same way the player's own level works
-  (`SkillXpCurve`/`SkillProgressHandler`). Inspired by the W System.
+  (`SkillXpCurve`/`SkillProgressHandler`). Inspired by the W System. (Mob stats aren't populated
+  yet, so this scaling is currently only meaningfully observable against another player.)
 - A generic "use skill" pipeline: a new keybind raytraces the crosshair target and triggers
   whichever skill is registered, via a new C2S packet.
 - `/thesystem debug skill set <skill_id> <level>` for testing skill progress directly.

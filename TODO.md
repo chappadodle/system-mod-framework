@@ -21,11 +21,13 @@ Tracking what's left, in one place. See `CHANGELOG.md` for what's already done.
   damage another nearby player deals; they drift/fade out correctly over their ~1-second lifetime.
 - Creative-tab spawn egg: the `thesystem:main` creative tab shows the test-dummy spawn egg with
   its correct icon tint and item name, and using it spawns a correctly-labeled dummy.
-- The Skills framework end-to-end: pressing the "Use Skill" keybind (unbound by default — set it
-  in Controls) while looking at a mob sends the tiered Appraisal chat message from
-  `addon-example`, and repeated use visibly raises the Appraisal level over time (check via
+- The Skills framework end-to-end: pressing the "Use Skill" keybind (bound to `V` by default)
+  while looking at a mob sends the tiered Appraisal chat message from `addon-example`, and
+  repeated use visibly raises the Appraisal level over time (check via
   `/thesystem debug skill set exampleaddon:appraisal <level>` to fast-forward, and confirm the
-  chat output's tier count matches the level set).
+  chat output's tier count matches the level set). Note: a non-player target will currently show
+  level 1 / all-zero stats since mob stats aren't populated yet — verify against another player
+  if you want to see non-trivial values.
 - `addon-example` loading correctly as a genuinely separate mod alongside `thesystem` in the same
   Fabric instance (both jars in `mods/`), including Fabric Loader enforcing the `"thesystem": "*"`
   dependency (removing `thesystem-*.jar` should make Fabric Loader refuse to launch with

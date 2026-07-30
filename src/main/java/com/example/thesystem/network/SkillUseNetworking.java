@@ -32,6 +32,13 @@ public final class SkillUseNetworking {
 				if (!(player.level().getEntity(targetEntityId) instanceof LivingEntity target)) {
 					return;
 				}
+				if (!target.isAlive() || target.level() != player.level()) {
+					return;
+				}
+				double maxDistanceSq = 36.0; // 6 blocks, generous interaction-reach margin
+				if (player.distanceToSqr(target) > maxDistanceSq) {
+					return;
+				}
 				ResourceLocation skillId = resolveActiveSkill();
 				if (skillId == null) {
 					return;

@@ -16,11 +16,18 @@ scanned together, and each definition's id is the full `namespace:path` (e.g.
 under **your own mod's namespace** without editing any of the System's own files and without any
 risk of id collision — the reload listener doesn't care which mod a file came from.
 
-A malformed or incomplete entry (missing required field, unknown stat name, bad JSON syntax) is
-logged and skipped — it never crashes the reload, and never silently loads with wrong behavior.
-This is verified by direct unit tests on every registry's `parse` method (see e.g.
-`RequirementRegistryTest`, `ClassRegistryTest`, `DerivedStatRegistryTest`, `SkillRegistryTest`),
-not just assumed.
+A malformed or incomplete entry (missing required field, bad JSON syntax) is logged and skipped —
+it never crashes the reload. More specifically: required fields and enum-like values (primary
+stat keys, the special `level` key) are validated at load time, and a mismatch fails loudly and
+is skipped rather than silently loading with wrong behavior. This is verified by direct unit
+tests on every registry's `parse` method (see e.g. `RequirementRegistryTest`, `ClassRegistryTest`,
+`DerivedStatRegistryTest`, `SkillRegistryTest`), not just assumed.
+
+Id *references* to other things — biome tags, block ids — are a different story: they are **not**
+resolved against real existing ids at parse time, so a nonexistent id (a typo'd biome tag, a bad
+block id) parses successfully and then simply never matches at runtime. There's no validation
+gap here to fix — it's inherent to referencing ids that may come from mods loaded in any order —
+but it means "parses fine" is not the same guarantee as "will ever actually match."
 
 ## Classes: `data/<namespace>/classes/*.json`
 
@@ -137,6 +144,11 @@ skill on, and their current level in that skill (1 through your `max_level`).
   `onUse` call, scaled by the target's level (a tougher target grants more), and re-derives the
   skill's level from total XP the same way the player's own level is derived from total XP. You
   don't implement any of this yourself.
+
+  **Current limitation:** every non-player `LivingEntity` starts at level 1 with all primary
+  stats at 0 — nothing in the core mod populates mob stats yet (that's deferred to a future
+  mob-leveling sub-project) — so today this scaling is effectively a flat award against any mob
+  target; it only varies meaningfully when used against another player.
 - **Triggering**: a generic keybind raytraces the player's crosshair target and sends a C2S
   packet; the server resolves the active skill and calls your `onUse`.
 
@@ -146,6 +158,33 @@ skill on, and their current level in that skill (1 through your `max_level`).
   unspecified; a real selector is future scope.
 - **Testing without the grind**: `/thesystem debug skill set <skill_id> <level>` sets your own
   level/XP directly, for testing without playing through the real proficiency curve.
+
+### 4. Setting up your build
+
+`thesystem` isn't published anywhere public — you build it yourself and publish it to your local
+Maven cache before any addon can compile against it:
+
+```sh
+# from the-system's own repo
+./gradlew publishToMavenLocal
+```
+
+Your addon's `build.gradle` then needs:
+
+- `mavenLocal()` in `repositories {}`, so Gradle can find the jar you just published.
+- `modImplementation "com.example:thesystem:1.0.0"` — **not** plain `implementation`. Loom's
+  `modImplementation` remaps against real runtime (Mojang-mapped) classes; plain `implementation`
+  would compile against intermediary names and fail at runtime.
+
+The published artifact carries no transitive dependencies, so your addon must also independently
+declare Fabric API and Cardinal Components API (`cardinal-components-base` /
+`cardinal-components-entity`), plus the Ladysnake maven repo
+(`https://maven.ladysnake.org/releases`) that Cardinal Components is hosted on. See
+`addon-example/build.gradle` for the exact coordinates and versions to copy.
+
+`thesystem`'s version is not bumped automatically. If you change core mod code, re-run
+`publishToMavenLocal` before rebuilding your addon — otherwise you'll compile against a stale jar
+and may hit `NoSuchMethodError` at runtime.
 
 ### The worked example
 

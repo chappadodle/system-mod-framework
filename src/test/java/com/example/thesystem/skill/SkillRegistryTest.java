@@ -44,4 +44,11 @@ class SkillRegistryTest {
 				{ "name": "NoMaxLevel" }
 				""")));
 	}
+
+	@Test
+	void nonPositiveMaxLevelThrows() {
+		assertThrows(IllegalArgumentException.class, () -> SkillRegistry.parse("test:bad", json("""
+				{ "name": "Bad", "max_level": 0 }
+				""")));
+	}
 }
