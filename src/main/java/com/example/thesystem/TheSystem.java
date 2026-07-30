@@ -8,8 +8,10 @@ import com.example.thesystem.item.ModItemGroups;
 import com.example.thesystem.item.ModItems;
 import com.example.thesystem.level.XpSources;
 import com.example.thesystem.network.ModNetworking;
+import com.example.thesystem.network.SkillUseNetworking;
 import com.example.thesystem.requirement.BlockRequirementBinding;
 import com.example.thesystem.requirement.RequirementRegistry;
+import com.example.thesystem.skill.SkillRegistry;
 import com.example.thesystem.stat.DerivedStatRegistry;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -37,7 +39,9 @@ public class TheSystem implements ModInitializer {
 		ClassRegistry.register();
 		RequirementRegistry.register();
 		BlockRequirementBinding.register();
+		SkillRegistry.register();
 		ModNetworking.registerServerReceivers();
+		SkillUseNetworking.registerServerReceiver();
 
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			if (!ModComponents.STATS.get(handler.player).hasChosenClass()) {

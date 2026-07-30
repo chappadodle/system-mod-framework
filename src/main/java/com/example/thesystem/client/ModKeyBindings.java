@@ -19,6 +19,7 @@ public final class ModKeyBindings {
 	public static KeyMapping togglePanel;
 	public static KeyMapping navUp;
 	public static KeyMapping navDown;
+	public static KeyMapping useSkill;
 
 	private ModKeyBindings() {
 	}
@@ -30,6 +31,8 @@ public final class ModKeyBindings {
 				"key.thesystem.nav_up", InputConstants.Type.KEYSYM, InputConstants.KEY_UP, "category.thesystem"));
 		navDown = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 				"key.thesystem.nav_down", InputConstants.Type.KEYSYM, InputConstants.KEY_DOWN, "category.thesystem"));
+		useSkill = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+				"key.thesystem.use_skill", InputConstants.Type.KEYSYM, InputConstants.KEY_V, "category.thesystem"));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (togglePanel.consumeClick()) {
@@ -40,6 +43,9 @@ public final class ModKeyBindings {
 			}
 			while (navDown.consumeClick()) {
 				StatsPanelState.moveSelection(1);
+			}
+			while (useSkill.consumeClick()) {
+				SkillUseTrigger.trigger();
 			}
 
 			// The panel isn't a Screen, so vanilla has no idea it's open and several paths grab the
