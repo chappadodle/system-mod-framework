@@ -58,7 +58,7 @@ public final class DerivedStatRegistry extends SimpleJsonResourceReloadListener 
 		TheSystem.LOGGER.info("Loaded {} derived stat definitions", DEFINITIONS.size());
 	}
 
-	private static DerivedStatDefinition parse(String id, JsonObject json) {
+	static DerivedStatDefinition parse(String id, JsonObject json) {
 		List<StatInput> inputs = new ArrayList<>();
 		JsonArray inputsArray = json.getAsJsonArray("inputs");
 		for (JsonElement inputElement : inputsArray) {
