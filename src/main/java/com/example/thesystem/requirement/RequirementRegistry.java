@@ -1,6 +1,7 @@
 package com.example.thesystem.requirement;
 
 import com.example.thesystem.TheSystem;
+import com.example.thesystem.stat.PrimaryStat;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -55,7 +56,7 @@ public final class RequirementRegistry extends SimpleJsonResourceReloadListener 
 		TheSystem.LOGGER.info("Loaded {} requirement definitions", BY_BLOCK.size());
 	}
 
-	private static RequirementDefinition parse(String id, JsonObject json) {
+	static RequirementDefinition parse(String id, JsonObject json) {
 		JsonObject targetJson = json.getAsJsonObject("target");
 		ResourceLocation targetBlock = new ResourceLocation(targetJson.get("id").getAsString());
 
@@ -63,7 +64,9 @@ public final class RequirementRegistry extends SimpleJsonResourceReloadListener 
 		JsonArray conditionsArray = json.getAsJsonArray("conditions");
 		for (JsonElement conditionElement : conditionsArray) {
 			JsonObject conditionObject = conditionElement.getAsJsonObject();
-			conditions.add(new Condition(conditionObject.get("stat").getAsString(), conditionObject.get("min").getAsDouble()));
+			String statName = conditionObject.get("stat").getAsString();
+			validateStatName(statName);
+			conditions.add(new Condition(statName, conditionObject.get("min").getAsDouble()));
 		}
 
 		LuckBypass luckBypass = new LuckBypass(false, 0.0);
@@ -75,6 +78,18 @@ public final class RequirementRegistry extends SimpleJsonResourceReloadListener 
 		}
 
 		return new RequirementDefinition(id, targetBlock, conditions, luckBypass);
+	}
+
+	/**
+	 * A requirement's {@code stat} field must be either the special "level" key or a real
+	 * {@link PrimaryStat} key — otherwise the condition would parse successfully but silently
+	 * never match at runtime (the exact addon-hostile trap this validation exists to prevent).
+	 */
+	private static void validateStatName(String statName) {
+		if (statName.equals("level")) {
+			return;
+		}
+		PrimaryStat.byKey(statName);
 	}
 
 	@Override
