@@ -1,6 +1,8 @@
 package com.example.thesystem.component;
 
 import com.example.thesystem.TheSystem;
+import com.example.thesystem.skill.SkillHolder;
+import com.example.thesystem.skill.SkillHolderImpl;
 import dev.onyxstudios.cca.api.v3.component.ComponentKey;
 import dev.onyxstudios.cca.api.v3.component.ComponentRegistry;
 import dev.onyxstudios.cca.api.v3.entity.EntityComponentFactoryRegistry;
@@ -19,10 +21,13 @@ import net.minecraft.world.entity.LivingEntity;
 public final class ModComponents implements EntityComponentInitializer {
 	public static final ComponentKey<StatHolder> STATS =
 			ComponentRegistry.getOrCreate(TheSystem.id("stats"), StatHolder.class);
+	public static final ComponentKey<SkillHolder> SKILLS =
+			ComponentRegistry.getOrCreate(TheSystem.id("skills"), SkillHolder.class);
 
 	@Override
 	public void registerEntityComponentFactories(EntityComponentFactoryRegistry registry) {
 		registry.registerFor(LivingEntity.class, STATS, StatHolderImpl::new);
 		registry.registerForPlayers(STATS, StatHolderImpl::new, RespawnCopyStrategy.ALWAYS_COPY);
+		registry.registerForPlayers(SKILLS, SkillHolderImpl::new, RespawnCopyStrategy.ALWAYS_COPY);
 	}
 }
