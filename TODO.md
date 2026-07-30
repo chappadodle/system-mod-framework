@@ -50,3 +50,9 @@ Implemented via `.superpowers/sdd/2026-07-28-combat-stats-test-dummy-plan/` (8 t
   → ghoul). The data layer (`StatHolder` registered generically on every `LivingEntity`) is
   already built to support this without rework, but no mob-side logic exists yet. Large enough to
   need its own full brainstorm/design pass when it's time to start it.
+- **Dev/"super" mode** — a debug toggle giving a player full manual control over skill XP/levels,
+  their own player XP/stats, and other mobs' stats, all in one place (beyond the existing scattered
+  `/thesystem debug stats` and the addon-extensibility spec's `/thesystem debug skill set`).
+  Explicitly flagged by the user as "a bit advanced," to design properly later rather than bolt on
+  now. Needs its own design pass: likely a single command/UI surface rather than growing the debug
+  command family piecemeal.
